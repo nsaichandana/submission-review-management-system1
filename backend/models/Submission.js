@@ -1,14 +1,44 @@
-'use strict';
-const { Schema, model } = require('mongoose');
+const mongoose = require("mongoose");
 
-const submissionSchema = new Schema({
-    contributorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    title: { type: String, required: true, trim: true },
-    content: { type: String, required: true },
-    status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING', required: true },
-    resubmissionCount: { type: Number, default: 0, min: 0, max: 2 },
-    reviewerRemarks: { type: String, trim: true, default: '' },
-    reviewedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
-}, { timestamps: true });
+const submissionSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, "Submission title is required"],
+      trim: true,
+    },
+    description: {
+      type: String,
+      required: [true, "Description is required"],
+      trim: true,
+    },
+    contentUrl: {
+      type: String,
+      required: [true, "Content or repository URL is required"],
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: ["PENDING", "APPROVED", "REJECTED", "CHANGES_REQUESTED"],
+      default: "PENDING",
+    },
+    submittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewComments: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+  },
+  { timestamps: true }
+);
 
-module.exports = model('Submission', submissionSchema);
+module.exports = mongoose.model("Submission", submissionSchema);

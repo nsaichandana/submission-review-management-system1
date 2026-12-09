@@ -15,6 +15,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use("/api/submissions", require("./routes/submissionRoutes"));
 
 app.get('/', (req, res) => {
   res.send('server is running....');
