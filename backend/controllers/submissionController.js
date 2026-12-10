@@ -47,7 +47,13 @@ const createSubmission = async (req, res) => {
 
 const getMySubmissions = async (req, res) => {
   try {
-    const submissions = await Submission.find({ submittedBy: req.user.id })
+    const query =
+      req.user.role === "CONTRIBUTOR"
+        ? { submittedBy: req.user.id }
+        : { reviewedBy: req.user.id };
+
+    const submissions = await Submission.find(query)
+      .populate("submittedBy", "name email role")
       .populate("reviewedBy", "name email role")
       .sort({ createdAt: -1 });
 
@@ -56,6 +62,7 @@ const getMySubmissions = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
 
 
 const getAllSubmissions = async (req, res) => {

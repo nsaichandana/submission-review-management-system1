@@ -37,6 +37,13 @@ const submissionSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    resubmissionCount: {
+    type: Number,
+    default: 0,
+    min: 0,
+  max: [2, "Maximum resubmission limit (2) reached"],
+},
+
   },
   { timestamps: true }
 );

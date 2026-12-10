@@ -13,7 +13,8 @@ const {
 
 
 router.post("/", protect, authorizeRoles("CONTRIBUTOR"), createSubmission);
-router.get("/my", protect, authorizeRoles("CONTRIBUTOR"), getMySubmissions);
+router.get("/my", protect, authorizeRoles("CONTRIBUTOR", "REVIEWER", "ADMIN"), getMySubmissions);
+
 
 
 router.get("/", protect, authorizeRoles("REVIEWER", "ADMIN"), getAllSubmissions);
