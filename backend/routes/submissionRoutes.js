@@ -4,6 +4,7 @@ const { protect, authorizeRoles } = require("../middleware/authMiddleware");
 const {
   createSubmission,
   getMySubmissions,
+  getAllContributors,
   getAllSubmissions,
   getSubmissionById,
   updateSubmission,
@@ -16,7 +17,7 @@ router.post("/", protect, authorizeRoles("CONTRIBUTOR"), createSubmission);
 router.get("/my", protect, authorizeRoles("CONTRIBUTOR", "REVIEWER", "ADMIN"), getMySubmissions);
 
 
-
+router.get("/contributors", protect, authorizeRoles("REVIEWER", "ADMIN"), getAllContributors);
 router.get("/", protect, authorizeRoles("REVIEWER", "ADMIN"), getAllSubmissions);
 router.patch("/:id/review", protect, authorizeRoles("REVIEWER", "ADMIN"), reviewSubmission);
 

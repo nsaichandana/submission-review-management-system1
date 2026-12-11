@@ -1,5 +1,5 @@
 const Submission = require("../models/Submission");
-
+const User = require("../models/User");
 
 const isValidHttpUrl = (value) => {
   try {
@@ -64,12 +64,48 @@ const getMySubmissions = async (req, res) => {
 };
 
 
+const getAllContributors = async (req, res) => {
+  try {
+    const contributors = await User.find({ role: "CONTRIBUTOR" })
+      .select("name email role createdAt")
+      .sort({ name: 1 });
+
+    const contributorsWithCounts = await Promise.all(
+      contributors.map(async (contributor) => {
+        const totalSubmissions = await Submission.countDocuments({
+          submittedBy: contributor._id,
+        });
+        const pendingCount = await Submission.countDocuments({
+          submittedBy: contributor._id,
+          status: "PENDING",
+        });
+
+        return {
+          ...contributor.toObject(),
+          totalSubmissions,
+          pendingCount,
+        };
+      })
+    );
+
+    res.status(200).json({
+      count: contributorsWithCounts.length,
+      contributors: contributorsWithCounts,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 
 const getAllSubmissions = async (req, res) => {
   try {
     const filter = {};
     if (req.query.status) {
       filter.status = req.query.status.toUpperCase();
+    }
+    if (req.query.submittedBy) {
+      filter.submittedBy = req.query.submittedBy;
     }
 
     const submissions = await Submission.find(filter)
@@ -98,7 +134,9 @@ const getSubmissionById = async (req, res) => {
     const isReviewerOrAdmin = ["REVIEWER", "ADMIN"].includes(req.user.role);
 
     if (!isOwner && !isReviewerOrAdmin) {
-      return res.status(403).json({ message: "Access denied: not authorized to view this submission" });
+      return res
+        .status(403)
+        .json({ message: "Access denied: not authorized to view this submission" });
     }
 
     res.status(200).json({ submission });
@@ -117,11 +155,21 @@ const updateSubmission = async (req, res) => {
     }
 
     if (submission.submittedBy.toString() !== req.user.id) {
-      return res.status(403).json({ message: "Access denied: you can only edit your own submissions" });
+      return res
+        .status(403)
+        .json({ message: "Access denied: you can only edit your own submissions" });
     }
 
-    if (!["PENDING", "CHANGES_REQUESTED"].includes(submission.status)) {
-      return res.status(400).json({ message: `Cannot edit a submission that is already ${submission.status}` });
+
+    if (submission.status !== "REJECTED") {
+      return res.status(400).json({
+        message: `Cannot edit a submission while its status is ${submission.status}. Resubmission is only allowed when REJECTED.`,
+      });
+    }
+
+
+    if (submission.resubmissionCount >= 2) {
+      return res.status(400).json({ message: "Maximum resubmission limit (2) reached" });
     }
 
     const { title, description, contentUrl } = req.body;
@@ -150,10 +198,14 @@ const updateSubmission = async (req, res) => {
       submission.contentUrl = contentUrl.trim();
     }
 
+    submission.resubmissionCount += 1;
     submission.status = "PENDING";
 
     const updated = await submission.save();
-    res.status(200).json({ message: "Submission updated successfully", submission: updated });
+    res.status(200).json({
+      message: `Submission resubmitted successfully (${updated.resubmissionCount}/2 resubmissions used)`,
+      submission: updated,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -201,7 +253,9 @@ const deleteSubmission = async (req, res) => {
     const isAdmin = req.user.role === "ADMIN";
 
     if (!isOwner && !isAdmin) {
-      return res.status(403).json({ message: "Access denied: not authorized to delete this submission" });
+      return res
+        .status(403)
+        .json({ message: "Access denied: not authorized to delete this submission" });
     }
 
     await submission.deleteOne();
@@ -214,6 +268,7 @@ const deleteSubmission = async (req, res) => {
 module.exports = {
   createSubmission,
   getMySubmissions,
+  getAllContributors,
   getAllSubmissions,
   getSubmissionById,
   updateSubmission,
