@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Submission = require("../models/Submission");
 const User = require("../models/User");
 
@@ -9,7 +10,6 @@ const isValidHttpUrl = (value) => {
     return false;
   }
 };
-
 
 const createSubmission = async (req, res) => {
   try {
@@ -44,7 +44,6 @@ const createSubmission = async (req, res) => {
   }
 };
 
-
 const getMySubmissions = async (req, res) => {
   try {
     const query =
@@ -62,7 +61,6 @@ const getMySubmissions = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
 
 const getAllContributors = async (req, res) => {
   try {
@@ -97,14 +95,31 @@ const getAllContributors = async (req, res) => {
   }
 };
 
-
 const getAllSubmissions = async (req, res) => {
   try {
     const filter = {};
-    if (req.query.status) {
-      filter.status = req.query.status.toUpperCase();
+    const validStatuses = ["PENDING", "APPROVED", "REJECTED", "CHANGES_REQUESTED"];
+
+    if (req.query.status !== undefined) {
+      if (typeof req.query.status !== "string") {
+        return res.status(400).json({ message: "Invalid status query format" });
+      }
+      const normalizedStatus = req.query.status.toUpperCase();
+      if (!validStatuses.includes(normalizedStatus)) {
+        return res.status(400).json({
+          message: `Status filter must be one of: ${validStatuses.join(", ")}`,
+        });
+      }
+      filter.status = normalizedStatus;
     }
-    if (req.query.submittedBy) {
+
+    if (req.query.submittedBy !== undefined) {
+      if (
+        typeof req.query.submittedBy !== "string" ||
+        !mongoose.Types.ObjectId.isValid(req.query.submittedBy)
+      ) {
+        return res.status(400).json({ message: "Invalid contributor ID format" });
+      }
       filter.submittedBy = req.query.submittedBy;
     }
 
@@ -119,9 +134,12 @@ const getAllSubmissions = async (req, res) => {
   }
 };
 
-
 const getSubmissionById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid submission ID" });
+    }
+
     const submission = await Submission.findById(req.params.id)
       .populate("submittedBy", "name email role")
       .populate("reviewedBy", "name email role");
@@ -145,9 +163,12 @@ const getSubmissionById = async (req, res) => {
   }
 };
 
-
 const updateSubmission = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid submission ID" });
+    }
+
     const submission = await Submission.findById(req.params.id);
 
     if (!submission) {
@@ -160,13 +181,11 @@ const updateSubmission = async (req, res) => {
         .json({ message: "Access denied: you can only edit your own submissions" });
     }
 
-
     if (submission.status !== "REJECTED") {
       return res.status(400).json({
         message: `Cannot edit a submission while its status is ${submission.status}. Resubmission is only allowed when REJECTED.`,
       });
     }
-
 
     if (submission.resubmissionCount >= 2) {
       return res.status(400).json({ message: "Maximum resubmission limit (2) reached" });
@@ -211,9 +230,12 @@ const updateSubmission = async (req, res) => {
   }
 };
 
-
 const reviewSubmission = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid submission ID" });
+    }
+
     const { status, reviewComments } = req.body;
     const allowedStatuses = ["APPROVED", "REJECTED", "CHANGES_REQUESTED"];
 
@@ -240,9 +262,12 @@ const reviewSubmission = async (req, res) => {
   }
 };
 
-
 const deleteSubmission = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid submission ID" });
+    }
+
     const submission = await Submission.findById(req.params.id);
 
     if (!submission) {
