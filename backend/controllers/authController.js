@@ -50,20 +50,27 @@ const registerUser = async (req, res) => {
 
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { identifier, email, password } = req.body;
+    const loginValue = (identifier || email)?.trim();
 
-    if (!email?.trim() || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+    if (!loginValue || !password) {
+      return res.status(400).json({ message: "Username/Email and password are required" });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
+    const user = await User.findOne({
+      $or: [
+        { email: loginValue.toLowerCase() },
+        { name: { $regex: new RegExp(`^${loginValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") } },
+      ],
+    }).select("+password");
+
     if (!user) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(404).json({ message: "Account not found. Please register first." });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     const token = jwt.sign(
@@ -80,5 +87,6 @@ const loginUser = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
 
 module.exports = { registerUser, loginUser };
