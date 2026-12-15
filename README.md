@@ -16,6 +16,10 @@ A full-stack MERN (MongoDB, Express.js, React, Node.js) workflow application des
 
 ---
 
+> **Note:** The backend API is hosted on Render's free tier; the first request after a period of inactivity may take ~30–40 seconds to wake the server.
+
+---
+
 ## 1. Project Overview & Core Workflow
 
 The **Submission Review Management System (ReviewFlow)** streamlines how contributors submit deliverables and how reviewers evaluate, approve, or request revisions:
@@ -40,7 +44,15 @@ The **Submission Review Management System (ReviewFlow)** streamlines how contrib
 
 ---
 
-## 2. Tech Stack
+## 2. Screenshots
+
+| Split-Screen Sign In | Contributor Workspace | Reviewer Evaluation View |
+| :---: | :---: | :---: |
+| ![Login](./screenshots/login.png) | ![Contributor](./screenshots/contributor.png) | ![Reviewer](./screenshots/reviewer.png) |
+
+---
+
+## 3. Tech Stack
 
 * **Frontend:** React 19, Vite, React Router v7, Axios (with JWT request & `401` auto-logout response interceptors), Bootstrap 6, Custom CSS Variables
 * **Backend:** Node.js, Express.js, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Helmet, CORS, `express-rate-limit`
@@ -49,52 +61,52 @@ The **Submission Review Management System (ReviewFlow)** streamlines how contrib
 
 ---
 
-## 3. Project Structure
+## 4. Project Structure
 
 ```text
 submission-review-management-system1/
 ├── backend/
 │   ├── config/
-│   │   └── db.js                      # MongoDB Atlas connection handler
+│   │   └── db.js                        # MongoDB Atlas connection handler
 │   ├── controllers/
-│   │   ├── authController.js          # User registration & email/username login
-│   │   └── submissionController.js    # CRUD, contributor counts, review & resubmission rules
+│   │   ├── authController.js            # User registration & email/username login
+│   │   └── submissionController.js      # CRUD, contributor counts, review & resubmission rules
 │   ├── middleware/
-│   │   └── authMiddleware.js          # JWT verification (protect) & RBAC (authorizeRoles)
+│   │   └── authMiddleware.js            # JWT verification (protect) & RBAC (authorizeRoles)
 │   ├── models/
-│   │   ├── User.js                    # User schema (CONTRIBUTOR / REVIEWER)
-│   │   └── Submission.js              # Submission schema + resubmissionCount & reviewHistory
+│   │   ├── User.js                      # User schema (CONTRIBUTOR / REVIEWER)
+│   │   └── Submission.js                # Submission schema + resubmissionCount & reviewHistory
 │   ├── routes/
-│   │   ├── authRoutes.js              # /api/auth endpoints
-│   │   └── submissionRoutes.js        # /api/submissions endpoints
-│   └── server.js                      # Express app entry point, Helmet, CORS & error handler
-└── frontend/
-    ├── public/                        # Static icons & favicon
-    ├── src/
-    │   ├── api/
-    │   │   └── axios.js               # Axios instance + JWT & 401 auto-logout interceptors
-    │   ├── components/
-    │   │   ├── AuthHeroPanel.jsx      # Split-screen brand & live workflow preview panel
-    │   │   ├── Navbar.jsx             # Navigation bar with Light/Dark toggle & role badge
-    │   │   └── ProtectedRoute.jsx     # Role-based route guard
-    │   ├── context/
-    │   │   └── AuthContext.jsx        # Global auth & persistent Light/Dark theme state
-    │   ├── pages/
-    │   │   ├── Login.jsx              # Sign-in page (email or username)
-    │   │   ├── Register.jsx           # Contributor registration page
-    │   │   ├── ContributorDashboard.jsx # Submission creation, metrics & resubmission UI
-    │   │   └── ReviewerDashboard.jsx  # Contributor drill-down & evaluation UI
-    │   ├── App.jsx                    # Application router
-    │   ├── index.css                  # Light/Dark CSS variables & custom styles
-    │   └── main.jsx                   # React DOM entry point
-    ├── index.html
-    ├── package.json
-    └── vercel.json                    # SPA client-side routing rewrite
+│   │   ├── authRoutes.js                # /api/auth endpoints
+│   │   └── submissionRoutes.js          # /api/submissions endpoints
+│   └── server.js                        # Express app entry point, Helmet, CORS & error handler
+├── frontend/
+│   ├── public/                          # Static icons & favicon
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── axios.js                 # Axios instance + JWT & 401 auto-logout interceptors
+│   │   ├── components/
+│   │   │   ├── AuthHeroPanel.jsx        # Split-screen brand & live workflow preview panel
+│   │   │   ├── Navbar.jsx               # Navigation bar with Light/Dark toggle & role badge
+│   │   │   └── ProtectedRoute.jsx       # Role-based route guard
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx          # Global auth & persistent Light/Dark theme state
+│   │   ├── pages/
+│   │   │   ├── Login.jsx                # Sign-in page (email or username)
+│   │   │   ├── Register.jsx             # Contributor registration page
+│   │   │   ├── ContributorDashboard.jsx # Submission creation, metrics & resubmission UI
+│   │   │   └── ReviewerDashboard.jsx    # Contributor drill-down & evaluation UI
+│   │   ├── App.jsx                      # Application router
+│   │   ├── index.css                    # Light/Dark CSS variables & custom styles
+│   │   └── main.jsx                     # React DOM entry point
+│   ├── index.html
+│   ├── package.json
+│   └── vercel.json                      # SPA client-side routing rewrite
+└── screenshots/                         # Application UI screenshots
 ```
-
 ---
 
-## 4. User Roles & Permissions (RBAC)
+## 5. User Roles & Permissions (RBAC)
 
 | Role | Permissions & Capabilities |
 | :--- | :--- |
@@ -103,9 +115,9 @@ submission-review-management-system1/
 
 ---
 
-## 5. API Endpoints Reference
+## 6. API Endpoints Reference
 
-**Production Base URL:** `https://submission-review-backend-e7g4.onrender.com`
+**Production Base URL:** `https://onrender.com`
 
 ### Authentication Routes (`/api/auth`)
 
@@ -127,9 +139,62 @@ submission-review-management-system1/
 | `PATCH` | `/api/submissions/:id/review` | `REVIEWER`, `ADMIN` | Approve or reject (requires `reviewComments`) and append to `reviewHistory` |
 | `DELETE` | `/api/submissions/:id` | Owner, `ADMIN` | Delete a submission |
 
+### Sample API Requests & Responses
+
+#### Create Submission (`POST /api/submissions`)
+**Request Body:**
+```json
+{
+  "title": "JWT Authentication & RBAC Middleware",
+  "description": "Implemented secure user login, password hashing with bcryptjs, and role-based route protection.",
+  "contentUrl": "https://github.com"
+}
+```
+**Response (`201 Created`):**
+```json
+{
+  "message": "Submission created successfully",
+  "submission": {
+    "_id": "6b20c2806dde6561d1f944a2",
+    "title": "JWT Authentication & RBAC Middleware",
+    "status": "PENDING",
+    "resubmissionCount": 0,
+    "reviewHistory": []
+  }
+}
+```
+
+#### Review Submission (`PATCH /api/submissions/:id/review`)
+**Request Body:**
+```json
+{
+  "status": "REJECTED",
+  "reviewComments": "Please include live deployment URLs in the repository README."
+}
+```
+**Response (`200 OK`):**
+```json
+{
+  "message": "Submission reviewed successfully",
+  "submission": {
+    "_id": "6b20c2806dde6561d1f944a2",
+    "status": "REJECTED",
+    "reviewComments": "Please include live deployment URLs in the repository README.",
+    "resubmissionCount": 0,
+    "reviewHistory": [
+      {
+        "attempt": 1,
+        "status": "REJECTED",
+        "comments": "Please include live deployment URLs in the repository README."
+      }
+    ]
+  }
+}
+```
+
 ---
 
-## 6. Database Schema (MongoDB / Mongoose)
+## 7. Database Schema (MongoDB / Mongoose)
 
 ### `User` Collection
 * `name` (String, required, trimmed)
@@ -152,7 +217,7 @@ submission-review-management-system1/
 
 ---
 
-## 7. Security & Validation Highlights
+## 8. Security & Validation Highlights
 
 * **Authentication & Password Safety:** Passwords hashed with `bcryptjs` (`select: false` in Mongoose); stateless JWTs (`1d` expiry) verified via Bearer token middleware on all protected routes.
 * **API Hardening:** `helmet` security headers, origin-restricted `cors`, `express-rate-limit` on `/api/auth` (20 attempts per 15 minutes), `10kb` JSON payload limit, and centralized Mongoose `CastError` / JWT error handling.
@@ -160,7 +225,7 @@ submission-review-management-system1/
 
 ---
 
-## 8. Local Setup & Installation
+## 9. Local Setup & Installation
 
 ### Prerequisites
 * Node.js (v18+ recommended)
@@ -199,7 +264,7 @@ npm run dev
 
 ---
 
-## 9. Demo Credentials for Evaluation
+## 10. Demo Credentials for Evaluation
 
 * **Reviewer Account:** `reviewer@example.com` / `password123`
 * **Contributor Account:** Register any new account via `/register` (defaults to `CONTRIBUTOR`).
