@@ -110,22 +110,24 @@ const getAllSubmissions = async (req, res) => {
           message: `Status filter must be one of: ${validStatuses.join(", ")}`,
         });
       }
-      filter.status = normalizedStatus;
+
+      if (normalizedStatus === "REJECTED") {
+        filter.$or = [
+          { status: "REJECTED" },
+          { "reviewHistory.status": "REJECTED" },
+          { resubmissionCount: { $gt: 0 } },
+        ];
+      } else {
+        filter.status = normalizedStatus;
+      }
     }
 
-    if (req.query.status !== undefined) {
-      if (typeof req.query.status !== "string") {
-        return res.status(400).json({ message: "Invalid status query format" });
+    if (req.query.submittedBy !== undefined) {
+      if (!mongoose.Types.ObjectId.isValid(req.query.submittedBy)) {
+        return res.status(400).json({ message: "Invalid contributor ID filter" });
       }
-      const normalizedStatus = req.query.status.toUpperCase();
-      if (!validStatuses.includes(normalizedStatus)) {
-        return res.status(400).json({
-          message: `Status filter must be one of: ${validStatuses.join(", ")}`,
-        });
-      }
-      filter.status = normalizedStatus;
+      filter.submittedBy = req.query.submittedBy;
     }
-
 
     const submissions = await Submission.find(filter)
       .populate("submittedBy", "name email role")
@@ -144,16 +146,13 @@ const getSubmissionById = async (req, res) => {
       return res.status(400).json({ message: "Invalid submission ID" });
     }
 
-    const submission = await Submission.findById(req.params.id);
+    const submission = await Submission.findById(req.params.id)
+      .populate("submittedBy", "name email role")
+      .populate("reviewedBy", "name email role");
 
     if (!submission) {
       return res.status(404).json({ message: "Submission not found" });
     }
-
-    if (submission.status === "APPROVED") {
-      return res.status(400).json({ message: "Approved submissions are locked and cannot be modified" });
-    }
-
 
     const isOwner = submission.submittedBy._id.toString() === req.user.id;
     const isReviewerOrAdmin = ["REVIEWER", "ADMIN"].includes(req.user.role);
@@ -256,6 +255,14 @@ const reviewSubmission = async (req, res) => {
 
     if (!submission) {
       return res.status(404).json({ message: "Submission not found" });
+    }
+
+    if (submission.status === "APPROVED") {
+      return res.status(400).json({ message: "Approved submissions are locked and cannot be modified" });
+    }
+
+    if (status === "REJECTED" && (!reviewComments || !reviewComments.trim())) {
+      return res.status(400).json({ message: "Review remarks are required when rejecting a submission" });
     }
 
     submission.status = status;
