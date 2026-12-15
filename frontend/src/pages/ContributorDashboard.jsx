@@ -58,67 +58,117 @@ const ContributorDashboard = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const getBadgeTheme = (status) => {
-    if (status === "APPROVED") return "theme-success";
-    if (status === "REJECTED") return "theme-danger";
-    return "theme-warning";
+  const getBadgeStyle = (status) => {
+    if (status === "APPROVED") return { background: "#dcfce7", color: "#15803d" };
+    if (status === "REJECTED") return { background: "#fee2e2", color: "#b91c1c" };
+    return { background: "#fef3c7", color: "#b45309" };
   };
 
   return (
-    <div className="container pb-5">
+    <div className="container pb-5" style={{ maxWidth: "1050px" }}>
+      <div className="mb-4">
+        <h3 className="fw-bold mb-1" style={{ color: "#0f172a" }}>Contributor Workspace</h3>
+        <p className="text-muted small mb-0">Submit your work deliverables, monitor evaluation status, and manage revisions.</p>
+      </div>
+
       {successMessage && (
-        <div className="alert theme-success py-2 small mb-3" role="alert">
+        <div className="alert portal-alert-success py-2 px-3 small mb-4" role="alert">
           {successMessage}
         </div>
       )}
       {error && (
-        <div className="alert theme-danger py-2 small mb-3" role="alert">
+        <div className="alert portal-alert-danger py-2 px-3 small mb-4" role="alert">
           {error}
         </div>
       )}
 
-      <div className="card p-4 mb-4">
-        <h4 className="mb-3">{editingId ? "Resubmit Rejected Work" : "Submit New Work"}</h4>
+      {/* 3-Column Metrics Row (Side by Side) */}
+      <div
+        className="mb-4"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: "1rem",
+        }}
+      >
+        <div className="stat-card">
+          <div className="small text-muted fw-semibold">TOTAL SUBMISSIONS</div>
+          <div className="fs-2 fw-bold mt-1" style={{ color: "#0f172a" }}>{submissions.length}</div>
+        </div>
+
+        <div className="stat-card">
+          <div className="small text-muted fw-semibold">PENDING REVIEW</div>
+          <div className="fs-2 fw-bold mt-1" style={{ color: "#d97706" }}>
+            {submissions.filter((s) => s.status === "PENDING").length}
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="small text-muted fw-semibold">APPROVED</div>
+          <div className="fs-2 fw-bold mt-1" style={{ color: "#059669" }}>
+            {submissions.filter((s) => s.status === "APPROVED").length}
+          </div>
+        </div>
+      </div>
+
+
+      {/* Clean Light Submission Form Card */}
+      <div className="card portal-card p-4 mb-4">
+        <h5 className="fw-bold mb-3" style={{ color: "#0f172a" }}>
+          {editingId ? "Resubmit Rejected Work" : "Submit New Work"}
+        </h5>
         <form onSubmit={handleSubmit}>
-          <label htmlFor="subTitle" className="form-label mb-1">Title</label>
-          <input
-            type="text"
-            name="title"
-            id="subTitle"
-            className="form-control mb-3"
-            placeholder="Enter submission title"
-            required
-            value={form.title}
-            onChange={handleChange}
-          />
+          <div className="mb-3">
+            <label htmlFor="subTitle" className="form-label fw-semibold small mb-1" style={{ color: "#334155" }}>
+              Project / Work Title
+            </label>
+            <input
+              type="text"
+              name="title"
+              id="subTitle"
+              className="form-control portal-input"
+              placeholder="e.g., Full-Stack Submission Portal API"
+              required
+              value={form.title}
+              onChange={handleChange}
+            />
+          </div>
 
-          <label htmlFor="subDesc" className="form-label mb-1">Description</label>
-          <textarea
-            name="description"
-            id="subDesc"
-            rows="3"
-            className="form-control mb-3"
-            placeholder="Describe your submitted work"
-            required
-            value={form.description}
-            onChange={handleChange}
-          />
+          <div className="mb-3">
+            <label htmlFor="subDesc" className="form-label fw-semibold small mb-1" style={{ color: "#334155" }}>
+              Description
+            </label>
+            <textarea
+              name="description"
+              id="subDesc"
+              rows="3"
+              className="form-control portal-input"
+              placeholder="Describe what you built or updated..."
+              required
+              value={form.description}
+              onChange={handleChange}
+            />
+          </div>
 
-          <label htmlFor="subUrl" className="form-label mb-1">Content URL</label>
-          <input
-            type="url"
-            name="contentUrl"
-            id="subUrl"
-            className="form-control mb-3"
-            placeholder="https://github.com"
-            required
-            value={form.contentUrl}
-            onChange={handleChange}
-          />
+          <div className="mb-3">
+            <label htmlFor="subUrl" className="form-label fw-semibold small mb-1" style={{ color: "#334155" }}>
+              Content URL
+            </label>
+            <input
+              type="url"
+              name="contentUrl"
+              id="subUrl"
+              className="form-control portal-input"
+              placeholder="https://github.com"
+              required
+              value={form.contentUrl}
+              onChange={handleChange}
+            />
+          </div>
 
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-solid theme-primary">
-              {editingId ? "Confirm Resubmission" : "Submit Work"}
+          <div className="d-flex gap-2 pt-1">
+            <button type="submit" className="btn btn-royal px-4">
+              {editingId ? "Confirm Resubmission →" : "Submit Work →"}
             </button>
             {editingId && (
               <button
@@ -136,32 +186,43 @@ const ContributorDashboard = () => {
         </form>
       </div>
 
-      <h4 className="mb-3">My Submissions ({submissions.length})</h4>
+      {/* My Submissions Grid */}
+      <h5 className="fw-bold mb-3" style={{ color: "#0f172a" }}>My Submissions ({submissions.length})</h5>
       {submissions.length === 0 ? (
-        <p className="small">No submissions yet. Submit your first entry above.</p>
+        <div className="card portal-card p-4 text-center text-muted small">
+          No submissions yet. Use the form above to submit your first entry.
+        </div>
       ) : (
         <div className="row g-3">
           {submissions.map((sub) => {
             const canResubmit = sub.status === "REJECTED" && sub.resubmissionCount < 2;
             return (
               <div key={sub._id} className="col-md-6">
-                <div className="card p-3 h-100">
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <h5 className="mb-0">{sub.title}</h5>
-                    <span className={`badge ${getBadgeTheme(sub.status)}`}>{sub.status}</span>
+                <div className={`card portal-card status-border-${sub.status.toLowerCase()} p-4 h-100`}>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h5 className="fw-bold mb-0" style={{ color: "#0f172a" }}>{sub.title}</h5>
+                    <span className="badge px-2 py-1" style={getBadgeStyle(sub.status)}>
+                      {sub.status}
+                    </span>
                   </div>
 
-                  <p className="small mb-2">{sub.description}</p>
-                  <a href={sub.contentUrl} target="_blank" rel="noreferrer" className="small mb-2">
+                  <p className="small text-muted mb-2">{sub.description}</p>
+                  <a
+                    href={sub.contentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="small fw-semibold text-decoration-none mb-3 d-inline-block"
+                    style={{ color: "#4f46e5" }}
+                  >
                     View Submitted Link ↗
                   </a>
 
-                  <div className="small mb-2">
+                  <div className="small mb-2" style={{ color: "#334155" }}>
                     Resubmissions used: <strong>{sub.resubmissionCount} / 2</strong>
                   </div>
 
                   {sub.reviewComments && (
-                    <div className="alert theme-secondary py-2 px-3 small mb-2">
+                    <div className="p-2 px-3 rounded small mb-3" style={{ background: "#f1f5f9", color: "#334155" }}>
                       <strong>Reviewer Remarks:</strong> {sub.reviewComments}
                     </div>
                   )}
@@ -172,12 +233,12 @@ const ContributorDashboard = () => {
                       onClick={() => startResubmit(sub)}
                       className="btn btn-solid theme-warning btn-sm mt-auto"
                     >
-                      Edit & Resubmit ({2 - sub.resubmissionCount} left)
+                      Edit &amp; Resubmit ({2 - sub.resubmissionCount} left)
                     </button>
                   )}
 
                   {sub.status === "REJECTED" && sub.resubmissionCount >= 2 && (
-                    <p className="small text-danger mb-0 mt-auto">
+                    <p className="small text-danger fw-semibold mb-0 mt-auto">
                       Maximum resubmission limit (2) reached.
                     </p>
                   )}

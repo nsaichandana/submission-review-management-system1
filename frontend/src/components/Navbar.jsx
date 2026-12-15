@@ -1,54 +1,64 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const Navbar = () => {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
+  const { user, logout, theme, toggleTheme } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const handleLogout = () => {
-        logout();
-        navigate("/login");
-    };
+  if (location.pathname === "/login" || location.pathname === "/register") {
+    return null;
+  }
 
-    return (
-        <nav className="navbar border-bottom px-4 py-2 mb-4">
-            <Link className="navbar-brand d-flex align-items-center gap-2 fw-bold" to="/">
-                <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
-                    <rect x="12" y="6" width="34" height="46" rx="5" stroke="currentColor" strokeWidth="4" />
-                    <path d="M20 18H36M20 26H38M20 34H30" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-                    <circle cx="26" cy="36" r="10" fill="#1e293b" stroke="#3b82f6" strokeWidth="4" />
-                    <path d="M19 43L11 51" stroke="#3b82f6" strokeWidth="5" strokeLinecap="round" />
-                    <path d="M34 42L41 49L55 33" stroke="#10b981" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>Submission Review Portal</span>
-            </Link>
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
-            <div className="ms-auto d-flex align-items-center gap-3">
-                {user ? (
-                    <>
-                        <span className="small">
-                            {user.name}{" "}
-                            <span className={`badge ${user.role === "CONTRIBUTOR" ? "theme-primary" : "theme-info"} ms-1`}>
-                                {user.role}
-                            </span>
-                        </span>
-                        <button onClick={handleLogout} className="btn btn-outline theme-secondary btn-sm">
-                            Logout
-                        </button>
-                    </>
-                ) : (
-                    <div className="d-flex gap-2">
-                        <Link to="/login" className="btn btn-outline theme-secondary btn-sm">
-                            Sign in
-                        </Link>
-                        <Link to="/register" className="btn btn-solid theme-primary btn-sm">
-                            Register
-                        </Link>
-                    </div>
-                )}
-            </div>
-        </nav>
-    );
+  return (
+    <nav className="navbar portal-navbar mb-4">
+      <Link className="brand-pill" to="/">
+        <span className="brand-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+            <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="4" y="3" width="16" height="18" rx="3" />
+          </svg>
+        </span>
+        <span>Submission Review Management System</span>
+      </Link>
+
+      <div className="ms-auto d-flex align-items-center gap-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="theme-toggle-btn"
+          title={`Switch to ${theme === "light" ? "Dark" : "Light"} Mode`}
+        >
+          {theme === "light" ? "🌙 Dark" : "☀️ Light"}
+        </button>
+
+        {user && (
+          <>
+            <span className="small fw-medium portal-text-primary">
+              {user.name}{" "}
+              <span
+                className="badge ms-1"
+                style={{
+                  background: user.role === "CONTRIBUTOR" ? "rgba(79, 70, 229, 0.14)" : "rgba(16, 185, 129, 0.14)",
+                  color: user.role === "CONTRIBUTOR" ? "#6366f1" : "#10b981",
+                }}
+              >
+                {user.role}
+              </span>
+            </span>
+            <button onClick={handleLogout} className="btn btn-outline theme-secondary btn-sm">
+              Logout
+            </button>
+          </>
+        )}
+      </div>
+    </nav>
+  );
 };
 
 export default Navbar;

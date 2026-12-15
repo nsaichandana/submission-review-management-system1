@@ -49,6 +49,12 @@ const ReviewerDashboard = () => {
   const handleReview = async (id, status) => {
     setError("");
     setSuccessMessage("");
+    const remark = (comments[id] || "").trim();
+
+    if (status === "REJECTED" && !remark) {
+      setError("Please add review remarks explaining what needs to be fixed before rejecting.");
+      return;
+    }
     try {
       await api.patch(`/submissions/${id}/review`, {
         status,
@@ -62,36 +68,54 @@ const ReviewerDashboard = () => {
     }
   };
 
-  const getBadgeTheme = (status) => {
-    if (status === "APPROVED") return "theme-success";
-    if (status === "REJECTED") return "theme-danger";
-    return "theme-warning";
+  const getBadgeStyle = (status) => {
+    if (status === "APPROVED") return { background: "#dcfce7", color: "#15803d" };
+    if (status === "REJECTED") return { background: "#fee2e2", color: "#b91c1c" };
+    return { background: "#fef3c7", color: "#b45309" };
   };
 
+  const getInitials = (name = "") =>
+    name
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+
   return (
-    <div className="container pb-5">
+    <div className="container pb-5" style={{ maxWidth: "1050px" }}>
       {successMessage && (
-        <div className="alert theme-success py-2 small mb-3" role="alert">
+        <div className="alert portal-alert-success py-2 px-3 small mb-4" role="alert">
           {successMessage}
         </div>
       )}
       {error && (
-        <div className="alert theme-danger py-2 small mb-3" role="alert">
+        <div className="alert portal-alert-danger py-2 px-3 small mb-4" role="alert">
           {error}
         </div>
       )}
 
       {!selectedContributor ? (
         <div>
-          <h4 className="mb-3">Select a Contributor ({contributors.length})</h4>
+          <div className="mb-4">
+            <h3 className="fw-bold mb-1" style={{ color: "#0f172a" }}>
+              Contributors ({contributors.length})
+            </h3>
+            <p className="text-muted small mb-0">
+              Select a contributor card below to inspect and evaluate their submissions.
+            </p>
+          </div>
+
           {contributors.length === 0 ? (
-            <div className="card p-4 text-center small">No contributors registered yet.</div>
+            <div className="card portal-card p-5 text-center text-muted small">
+              No contributors registered yet.
+            </div>
           ) : (
             <div className="row g-3">
               {contributors.map((c) => (
                 <div key={c._id} className="col-md-4">
                   <div
-                    className="card p-3 h-100"
+                    className="card portal-card contributor-card p-4 h-100"
                     style={{ cursor: "pointer" }}
                     onClick={() => {
                       setSelectedContributor(c);
@@ -100,11 +124,28 @@ const ReviewerDashboard = () => {
                       setError("");
                     }}
                   >
-                    <h5 className="mb-1">{c.name}</h5>
-                    <div className="small text-muted mb-3">{c.email}</div>
-                    <div className="d-flex justify-content-between align-items-center mt-auto pt-2 border-top small">
-                      <span>Total: <strong>{c.totalSubmissions}</strong></span>
-                      <span className={`badge ${c.pendingCount > 0 ? "theme-warning" : "theme-secondary"}`}>
+                    <div className="d-flex align-items-center gap-3 mb-3">
+                      <div className="avatar-circle">{getInitials(c.name)}</div>
+                      <div style={{ overflow: "hidden" }}>
+                        <h6 className="fw-bold mb-0 text-truncate" style={{ color: "#0f172a" }}>
+                          {c.name}
+                        </h6>
+                        <div className="small text-muted text-truncate">{c.email}</div>
+                      </div>
+                    </div>
+
+                    <div className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top small">
+                      <span style={{ color: "#475569" }}>
+                        Submissions: <strong style={{ color: "#0f172a" }}>{c.totalSubmissions}</strong>
+                      </span>
+                      <span
+                        className="badge px-2 py-1"
+                        style={
+                          c.pendingCount > 0
+                            ? { background: "#fef3c7", color: "#b45309" }
+                            : { background: "#f1f5f9", color: "#64748b" }
+                        }
+                      >
                         {c.pendingCount} Pending
                       </span>
                     </div>
@@ -116,7 +157,7 @@ const ReviewerDashboard = () => {
         </div>
       ) : (
         <div>
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div className="d-flex align-items-center gap-3">
               <button
                 type="button"
@@ -131,13 +172,15 @@ const ReviewerDashboard = () => {
                 ← Back to Contributors
               </button>
               <div>
-                <h4 className="mb-0">{selectedContributor.name}'s Submissions ({submissions.length})</h4>
+                <h4 className="fw-bold mb-0" style={{ color: "#0f172a" }}>
+                  {selectedContributor.name}'s Submissions ({submissions.length})
+                </h4>
                 <small className="text-muted">{selectedContributor.email}</small>
               </div>
             </div>
 
             <select
-              className="form-control w-auto"
+              className="form-control portal-input w-auto"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -149,29 +192,37 @@ const ReviewerDashboard = () => {
           </div>
 
           {submissions.length === 0 ? (
-            <div className="card p-4 text-center small">
+            <div className="card portal-card p-5 text-center text-muted small">
               No submissions found for {selectedContributor.name}.
             </div>
           ) : (
             <div className="d-flex flex-column gap-3">
               {submissions.map((sub) => (
-                <div key={sub._id} className="card p-3">
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <h5 className="mb-0">{sub.title}</h5>
-                    <span className={`badge ${getBadgeTheme(sub.status)}`}>{sub.status}</span>
+                <div key={sub._id} className={`card portal-card status-border-${sub.status.toLowerCase()} p-4`}>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h5 className="fw-bold mb-0" style={{ color: "#0f172a" }}>{sub.title}</h5>
+                    <span className="badge px-2 py-1" style={getBadgeStyle(sub.status)}>
+                      {sub.status}
+                    </span>
                   </div>
 
-                  <p className="small mb-2">{sub.description}</p>
-                  <a href={sub.contentUrl} target="_blank" rel="noreferrer" className="small mb-2">
+                  <p className="small text-muted mb-2">{sub.description}</p>
+                  <a
+                    href={sub.contentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="small fw-semibold text-decoration-none mb-2 d-inline-block"
+                    style={{ color: "#4f46e5" }}
+                  >
                     Inspect Submitted Link ↗
                   </a>
 
-                  <div className="small mb-2">
+                  <div className="small mb-3" style={{ color: "#334155" }}>
                     Resubmissions used: <strong>{sub.resubmissionCount} / 2</strong>
                   </div>
 
                   {sub.reviewHistory && sub.reviewHistory.length > 0 ? (
-                    <div className="alert theme-secondary py-2 px-3 small mb-2">
+                    <div className="p-2 px-3 rounded small mb-3" style={{ background: "#f1f5f9", color: "#334155" }}>
                       <strong>Review Attempt Note:</strong>
                       <ul className="mb-0 mt-1 ps-3">
                         {sub.reviewHistory.map((item, idx) => (
@@ -185,42 +236,43 @@ const ReviewerDashboard = () => {
                     </div>
                   ) : (
                     sub.resubmissionCount > 0 && (
-                      <div className="alert theme-secondary py-2 px-3 small mb-2">
-                        <strong>Note:</strong> Rejected on Attempt 1 (Resubmitted {sub.resubmissionCount} time{sub.resubmissionCount > 1 ? "s" : ""}).
+                      <div className="p-2 px-3 rounded small mb-3" style={{ background: "#f1f5f9", color: "#334155" }}>
+                        <strong>Note:</strong> Rejected on Attempt 1 (Resubmitted {sub.resubmissionCount} time
+                        {sub.resubmissionCount > 1 ? "s" : ""}).
                       </div>
                     )
                   )}
 
                   {sub.status !== "APPROVED" ? (
-                    <>
+                    <div>
                       <input
                         type="text"
-                        className="form-control mb-2"
+                        className="form-control portal-input mb-2"
                         placeholder="Add review remarks..."
                         value={comments[sub._id] ?? sub.reviewComments ?? ""}
                         onChange={(e) => setComments({ ...comments, [sub._id]: e.target.value })}
                       />
 
-                      <div className="d-flex gap-2">
+                      <div className="d-flex gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => handleReview(sub._id, "APPROVED")}
-                          className="btn btn-solid theme-success btn-sm"
+                          className="btn btn-solid theme-success btn-sm px-3"
                         >
                           Approve
                         </button>
                         <button
                           type="button"
                           onClick={() => handleReview(sub._id, "REJECTED")}
-                          className="btn btn-solid theme-danger btn-sm"
+                          className="btn btn-solid theme-danger btn-sm px-3"
                         >
                           Reject
                         </button>
                       </div>
-                    </>
+                    </div>
                   ) : (
                     sub.reviewComments && (
-                      <div className="alert theme-secondary py-2 px-3 small mb-0">
+                      <div className="p-2 px-3 rounded small mb-0" style={{ background: "#f1f5f9", color: "#334155" }}>
                         <strong>Final Remarks:</strong> {sub.reviewComments}
                       </div>
                     )
