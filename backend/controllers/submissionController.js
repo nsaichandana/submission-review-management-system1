@@ -113,15 +113,19 @@ const getAllSubmissions = async (req, res) => {
       filter.status = normalizedStatus;
     }
 
-    if (req.query.submittedBy !== undefined) {
-      if (
-        typeof req.query.submittedBy !== "string" ||
-        !mongoose.Types.ObjectId.isValid(req.query.submittedBy)
-      ) {
-        return res.status(400).json({ message: "Invalid contributor ID format" });
+    if (req.query.status !== undefined) {
+      if (typeof req.query.status !== "string") {
+        return res.status(400).json({ message: "Invalid status query format" });
       }
-      filter.submittedBy = req.query.submittedBy;
+      const normalizedStatus = req.query.status.toUpperCase();
+      if (!validStatuses.includes(normalizedStatus)) {
+        return res.status(400).json({
+          message: `Status filter must be one of: ${validStatuses.join(", ")}`,
+        });
+      }
+      filter.status = normalizedStatus;
     }
+
 
     const submissions = await Submission.find(filter)
       .populate("submittedBy", "name email role")
@@ -140,13 +144,16 @@ const getSubmissionById = async (req, res) => {
       return res.status(400).json({ message: "Invalid submission ID" });
     }
 
-    const submission = await Submission.findById(req.params.id)
-      .populate("submittedBy", "name email role")
-      .populate("reviewedBy", "name email role");
+    const submission = await Submission.findById(req.params.id);
 
     if (!submission) {
       return res.status(404).json({ message: "Submission not found" });
     }
+
+    if (submission.status === "APPROVED") {
+      return res.status(400).json({ message: "Approved submissions are locked and cannot be modified" });
+    }
+
 
     const isOwner = submission.submittedBy._id.toString() === req.user.id;
     const isReviewerOrAdmin = ["REVIEWER", "ADMIN"].includes(req.user.role);
@@ -254,8 +261,14 @@ const reviewSubmission = async (req, res) => {
     submission.status = status;
     submission.reviewComments = reviewComments ? reviewComments.trim() : "";
     submission.reviewedBy = req.user.id;
+    submission.reviewHistory.push({
+      attempt: submission.resubmissionCount + 1,
+      status,
+      comments: submission.reviewComments,
+    });
 
     const reviewed = await submission.save();
+
     res.status(200).json({ message: "Submission reviewed successfully", submission: reviewed });
   } catch (error) {
     res.status(500).json({ message: error.message });

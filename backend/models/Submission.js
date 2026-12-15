@@ -38,11 +38,23 @@ const submissionSchema = new mongoose.Schema(
       trim: true,
     },
     resubmissionCount: {
-    type: Number,
-    default: 0,
-    min: 0,
-  max: [2, "Maximum resubmission limit (2) reached"],
-},
+      type: Number,
+      default: 0,
+      min: 0,
+      max: [2, "Maximum resubmission limit (2) reached"],
+    },
+    reviewHistory: [
+      {
+        attempt: { type: Number, required: true },
+        status: {
+          type: String,
+          enum: ["APPROVED", "REJECTED", "CHANGES_REQUESTED"],
+          required: true,
+        },
+        comments: { type: String, default: "" },
+        reviewedAt: { type: Date, default: Date.now },
+      },
+    ],
 
   },
   { timestamps: true }
