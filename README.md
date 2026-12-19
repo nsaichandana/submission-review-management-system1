@@ -117,27 +117,40 @@ submission-review-management-system1/
 
 ## 6. API Endpoints Reference
 
-**Production Base URL:** `https://onrender.com`
+**Production Base URL:** `https://submission-review-backend-e7g4.onrender.com`
 
-### Authentication Routes (`/api/auth`)
+### Health & Authentication Routes (3 Endpoints)
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/` | Public | Health check returning `{ "status": "OK", "message": "Submission Review API is running" }` [0.1.23] |
 | `POST` | `/api/auth/register` | Public | Register a new user (`name`, `email`, `password`, `role`) |
 | `POST` | `/api/auth/login` | Public | Authenticate via `identifier` (email or username) + `password` and receive JWT |
 
-### Submission Routes (`/api/submissions`)
+### Submission Routes (`/api/submissions` — 8 Endpoints)
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/submissions` | `CONTRIBUTOR` | Create a new submission (`status: "PENDING"`, `resubmissionCount: 0`) |
-| `GET` | `/api/submissions/my` | `CONTRIBUTOR`, `REVIEWER` | Retrieve logged-in contributor's submissions (or reviewer's evaluated items) |
+| `POST` | `/api/submissions` | `CONTRIBUTOR`, `ADMIN` | Create a new submission (`status: "PENDING"`, `resubmissionCount: 0`) |
+| `GET` | `/api/submissions/my` | `CONTRIBUTOR`, `REVIEWER`, `ADMIN` | Retrieve logged-in contributor's submissions (or reviewer's evaluated items) |
 | `GET` | `/api/submissions/contributors` | `REVIEWER`, `ADMIN` | List all contributors with `totalSubmissions` and `pendingCount` |
 | `GET` | `/api/submissions` | `REVIEWER`, `ADMIN` | List submissions with optional `?submittedBy=<id>` and `?status=` filters |
 | `GET` | `/api/submissions/:id` | Owner, `REVIEWER`, `ADMIN` | Get full details of a single submission |
-| `PUT` | `/api/submissions/:id` | `CONTRIBUTOR` (Owner) | Edit & resubmit a `REJECTED` submission (enforces max 2 resubmissions) |
+| `PUT` | `/api/submissions/:id` | `CONTRIBUTOR` (Owner), `ADMIN` | Edit & resubmit a `REJECTED` submission (enforces max 2 resubmissions) |
 | `PATCH` | `/api/submissions/:id/review` | `REVIEWER`, `ADMIN` | Approve or reject (requires `reviewComments`) and append to `reviewHistory` |
 | `DELETE` | `/api/submissions/:id` | Owner, `ADMIN` | Delete a submission |
+
+### Sample API Requests & Responses
+
+#### Create Submission (`POST /api/submissions`)
+**Request Body:**
+```json
+{
+  "title": "JWT Authentication & RBAC Middleware",
+  "description": "Implemented secure user login, password hashing with bcryptjs, and role-based route protection.",
+  "contentUrl": "https://github.com"
+}
+
 
 ### Sample API Requests & Responses
 
